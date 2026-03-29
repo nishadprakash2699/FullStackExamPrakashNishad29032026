@@ -1,0 +1,17 @@
+services:
+  mongo:
+    image: mongo:6
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodata:/data/db
+    restart: unless-stopped
+
+  backend:
+    environment:
+      MONGO_URI: mongodb://mongo:27017/examdb
+    depends_on:
+      - mongo
+
+volumes:
+  mongodata:

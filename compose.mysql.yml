@@ -1,0 +1,56 @@
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: mysql
+      MYSQL_DATABASE: examdb
+      MYSQL_USER: examuser
+      MYSQL_PASSWORD: mysql
+    command: --default-authentication-plugin=mysql_native_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysqldata:/var/lib/mysql
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      PORT: 4000
+      JWT_SECRET: dev-secret-change-me
+      JWT_EXPIRY: 7d
+      BCRYPT_SALT_ROUNDS: 10
+      SQL_DATABASE_URL: mysql2://examuser:mysql@mysql:3306/examdb
+      MONGO_URI: ""
+      CORS_ORIGIN: http://localhost:3000
+    depends_on:
+      - mysql
+    ports:
+      - "4000:4000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    environment:
+      API_INTERNAL_BASE: http://backend:4000
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin:latest
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+    depends_on:
+      - mysql
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+volumes:
+  mysqldata:
